@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cypher Loom — Arcane Clockwork Grid Puzzle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-slate: #12151c;
+      --panel-slate: #1a1f2b;
+      --brass-light: #e2b866;
+      --brass-mid: #b68938;
+      --brass-dark: #6b4e1d;
+      --emerald-glow: #10b981;
+      --amber-warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-slate);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(182, 137, 56, 0.12) 0%, transparent 60%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      min-height: 100dvh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .font-arcane {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Brass Loom Frame */
+    .loom-casing {
+      background: linear-gradient(145deg, #212736 0%, #141821 100%);
+      border: 2px solid var(--brass-mid);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(226, 184, 102, 0.25),
+        inset 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Corner Gears */
+    .corner-gear {
+      background: radial-gradient(circle at 35% 35%, #362c1c, #18140e);
+      border: 1.5px solid var(--brass-mid);
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8), 0 2px 4px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gear-svg {
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Perimeter Track Slots */
+    .track-slot {
+      background: rgba(15, 18, 26, 0.85);
+      border: 1px dashed rgba(182, 137, 56, 0.28);
+      position: relative;
+      transition: all 0.25s ease;
+    }
+
+    .track-slot.future-ghost {
+      border: 1.5px dashed #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.14) !important;
+      box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.28);
+    }
+
+    .track-slot.future-ghost::after {
+      content: 'NEXT';
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #7dd3fc;
+      pointer-events: none;
+    }
+
+    /* Rule Tile Styling */
+    .rule-card {
+      width: 100%;
+      height: 100%;
+      border-radius: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .rule-card:hover {
+      transform: scale(1.06);
+      z-index: 20;
+    }
+
+    .rule-satisfied {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.55));
+      border: 1.5px solid #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35), inset 0 0 8px rgba(16, 185, 129, 0.2);
+    }
+
+    .rule-broken {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(69, 26, 3, 0.55));
+      border: 1.5px solid rgba(245, 158, 11, 0.65);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.15);
+    }
+
+    .rule-locked-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #fde68a, #b45309);
+      color: #12151c;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #fffbeb;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      z-index: 5;
+    }
+
+    /* Inner Rune Cells */
+    .rune-cell {
+      background: linear-gradient(145deg, #1e2433, #151924);
+      border: 1.5px solid rgba(148, 163, 184, 0.18);
+      border-radius: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .rune-cell:hover {
+      border-color: rgba(226, 184, 102, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .rune-cell.selected {
+      border: 2px solid #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.5), inset 0 0 10px rgba(250, 204, 21, 0.25);
+      transform: scale(1.06);
+      z-index: 15;
+    }
+
+    .rune-cell.adjacent-hint {
+      border: 1.5px dashed rgba(250, 204, 21, 0.65);
+      background: linear-gradient(145deg, #262e42, #1a202e);
+    }
+
+    .rune-cell.highlight-active-line {
+      box-shadow: inset 0 0 0 2px rgba(226, 184, 102, 0.8), 0 0 12px rgba(226, 184, 102, 0.28);
+      background: linear-gradient(145deg, #2a3142, #1e2433);
+    }
+
+    .rune-cell.highlight-future-line {
+      box-shadow: inset 0 0 0 1.5px rgba(56, 189, 248, 0.7);
+      background: linear-gradient(145deg, #1c2c3d, #162230);
+    }
+
+    @keyframes hintRingPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.75), inset 0 0 12px rgba(250, 204, 21, 0.35);
+        border-color: #fde047;
+        transform: scale(1.04);
+      }
+      50% {
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 0 26px rgba(250, 204, 21, 0.75), inset 0 0 14px rgba(56, 189, 248, 0.45);
+        border-color: #38bdf8;
+        transform: scale(1.08);
+      }
+    }
+
+    .rune-cell.hint-highlight {
+      animation: hintRingPulse 1.15s ease-in-out infinite;
+      z-index: 18;
+    }
+
+    @keyframes pulsePop {
+      0% { transform: scale(0.82); opacity: 0.5; }
+      65% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: pulsePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shiftSlide {
+      0% { transform: scale(0.88); filter: brightness(1.35); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .animate-shift {
+      animation: shiftSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Brass Buttons */
+    .btn-brass {
+      background: linear-gradient(180deg, #2b3244 0%, #1c212e 100%);
+      border: 1px solid rgba(226, 184, 102, 0.45);
+      color: #f8fafc;
+      transition: all 0.16s ease;
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      border-color: #e2b866;
+      background: linear-gradient(180deg, #353e54 0%, #232938 100%);
+      box-shadow: 0 0 12px rgba(226, 184, 102, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-brass:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary-gold {
+      background: linear-gradient(135deg, #d99b26 0%, #9a6715 100%);
+      border: 1px solid #fde68a;
+      color: #12151c;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(217, 155, 38, 0.35);
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary-gold:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* Responsive Board Sizing */
+    .board-container {
+      width: min(92vw, 490px);
+      height: min(92vw, 490px);
+    }
+
+    @media (min-width: 1024px) {
+      .board-container {
+        width: min(68vh, 520px);
+        height: min(68vh, 520px);
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30">
+
+  <!-- Song Cinema Records Return Bar -->
+  <div class="w-full bg-[#100c09]/95 border-b border-amber-500/25 px-4 py-2">
+    <div class="max-w-5xl mx-auto flex items-center justify-between text-xs">
+      <a href="/" class="inline-flex items-center gap-2 text-amber-300 hover:text-amber-200 font-medium tracking-wide transition">
+        <span>← Back to Song Cinema Records</span>
+      </a>
+      <span class="text-amber-200/50 tracking-widest uppercase text-[10px]">Song Cinema Games</span>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400/20 to-amber-700/20 border border-amber-500/50 flex items-center justify-center shadow-inner">
+        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3m0 14v3M2 12h3m14 0h3m-2.93-7.07-2.12 2.12M7.05 16.95l-2.12 2.12m0-14.14 2.12 2.12m9.9 9.9 2.12 2.12" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-arcane text-xl sm:text-2xl font-bold tracking-wider text-amber-300 leading-none">CYPHER LOOM</h1>
+        <p class="text-[11px] text-slate-400 tracking-wide">Swap runes • Rotate rules • Harmonize the weave</p>
+      </div>
+    </div>
+
+    <!-- Difficulty & Utility Controls -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <select id="difficultySelect" aria-label="Difficulty"
+        class="bg-[#1b202c] text-slate-100 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-amber-500/40 focus:outline-none focus:border-amber-400 cursor-pointer">
+        <option value="novice" selected>Novice (Par 2)</option>
+        <option value="apprentice">Apprentice (Par 4)</option>
+        <option value="weaver">Weaver (Par 6)</option>
+        <option value="archmage">Archmage (Par 9 + Lock)</option>
+        <option value="daily">Daily Seed</option>
+      </select>
+
+      <button id="btnHowToPlay" class="btn-brass px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Rules & Legend">
+        <span>Rules</span>
+      </button>
+
+      <!-- Background Music Loop Controls -->
+      <div class="flex items-center bg-[#1b202c] border border-amber-500/40 rounded-lg overflow-hidden">
+        <button id="btnMusicToggle" class="px-2.5 py-2 text-xs sm:text-sm font-medium text-amber-300 hover:bg-slate-800/80 flex items-center gap-1.5 transition" title="Toggle Background Music Loop">
+          <svg id="iconMusicOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          <span id="musicStatusLabel" class="hidden sm:inline">Music</span>
+        </button>
+        <label for="audioFileInput" class="px-2 py-2 border-l border-slate-700/80 text-[11px] text-slate-300 hover:text-amber-200 hover:bg-slate-800/80 cursor-pointer transition" title="Load Cipher theme.wav / .ogg / .mp3">
+          Load
+        </label>
+        <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+      </div>
+
+      <button id="btnMute" class="btn-brass p-2 rounded-lg text-slate-200" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="iconSoundOn" class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 text-slate-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 py-2 flex flex-col lg:flex-row items-center justify-center gap-5 lg:gap-8">
+
+    <!-- Left / Top: Game Board & Telemetry -->
+    <div class="flex flex-col items-center gap-3">
+
+      <!-- Status Pill Bar -->
+      <div class="w-full max-w-[520px] bg-[#181d28]/90 border border-slate-700/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-4">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Moves</span>
+            <span id="moveCounter" class="text-base sm:text-lg font-bold text-slate-100">0</span>
+            <span class="text-xs text-slate-400">/ Par <strong id="parDisplay" class="text-amber-300">6</strong></span>
+          </div>
+          <div class="h-7 w-[1px] bg-slate-700/80"></div>
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Harmony</span>
+            <div class="flex items-center gap-1.5">
+              <span id="satisfiedCounter" class="text-base sm:text-lg font-bold text-emerald-400">0 / 0</span>
+              <span class="text-[11px] text-slate-400">rules</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="seedBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-amber-300/90">
+          WEAVER
+        </div>
+      </div>
+
+      <!-- 7x7 Loom Board (Corners + 20 Track Slots + 5x5 Inner Grid) -->
+      <div class="loom-casing rounded-2xl p-2 sm:p-3">
+        <div id="loomGrid" class="board-container grid grid-cols-7 grid-rows-7 gap-1 sm:gap-1.5">
+          <!-- Dynamically populated by JS -->
+        </div>
+      </div>
+
+      <!-- Live Rule Inspector Banner -->
+      <div id="inspectorBar" class="w-full max-w-[520px] min-h-[42px] bg-[#181d28]/90 border border-slate-700/70 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs sm:text-sm">
+        <span id="inspectorText" class="text-slate-300">
+          Tap two adjacent runes to swap them. Every swap rotates perimeter rules <strong class="text-amber-300">1 step clockwise</strong>.
+        </span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="w-full max-w-[520px] grid grid-cols-4 gap-2">
+        <button id="btnUndo" disabled class="btn-brass py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5" title="Shortcut: Z">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 7v6h6"></path>
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+          </svg>
+          <span>Undo <span class="hidden sm:inline text-slate-400 font-normal">(Z)</span></span>
+        </button>
+
+        <button id="btnHint" class="btn-brass py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 text-cyan-200 border-cyan-400/45 hover:border-cyan-300" title="Highlight the next swap">
+          <svg class="w-4 h-4 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>Hint</span>
+        </button>
+
+        <button id="btnReset" disabled class="btn-brass py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Reset</span>
+        </button>
+
+        <button id="btnNewPuzzle" class="btn-primary-gold py-2.5 px-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>New</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Side Panel: Compact Rule Codex & Runes Reference (Visible on Desktop, Collapsible on Mobile) -->
+    <aside id="codexPanel" class="w-full max-w-[520px] lg:w-80 bg-[#181d28]/90 border border-slate-700/75 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+        <h2 class="font-arcane text-sm font-bold tracking-wider text-amber-300 uppercase">Loom Codex</h2>
+        <span class="text-[11px] text-slate-400">Hover any rule to project</span>
+      </div>
+
+      <!-- Runes Key -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Four Elements</div>
+        <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+          <div class="bg-slate-900/80 border border-amber-500/30 rounded-lg py-1.5 px-1 flex flex-col items-center gap-1">
+            <div id="legendSolar" class="w-5 h-5"></div>
+            <span class="text-amber-300 font-medium">Solar</span>
+          </div>
+          <div class="bg-slate-900/80 border border-indigo-500/30 rounded-lg py-1.5 px-1 flex flex-col items-center gap-1">
+            <div id="legendLunar" class="w-5 h-5"></div>
+            <span class="text-indigo-300 font-medium">Lunar</span>
+          </div>
+          <div class="bg-slate-900/80 border border-cyan-500/30 rounded-lg py-1.5 px-1 flex flex-col items-center gap-1">
+            <div id="legendTide" class="w-5 h-5"></div>
+            <span class="text-cyan-300 font-medium">Tide</span>
+          </div>
+          <div class="bg-slate-900/80 border border-emerald-500/30 rounded-lg py-1.5 px-1 flex flex-col items-center gap-1">
+            <div id="legendRoot" class="w-5 h-5"></div>
+            <span class="text-emerald-300 font-medium">Root</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rule Glyphs Key -->
+      <div class="space-y-2 text-xs">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Perimeter Sigils</div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-slate-800">
+          <span class="w-8 h-7 rounded bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-amber-300 shrink-0">≠</span>
+          <div>
+            <div class="font-semibold text-slate-200">No Adjacents</div>
+            <div class="text-[11px] text-slate-400">No two runes of that color may touch in the row/column.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-slate-800">
+          <span class="w-8 h-7 rounded bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-cyan-300 shrink-0">=2</span>
+          <div>
+            <div class="font-semibold text-slate-200">Exact Count (=1, =2, =3)</div>
+            <div class="text-[11px] text-slate-400">Line must contain the exact number of that rune.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-slate-800">
+          <span class="w-8 h-7 rounded bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-emerald-300 shrink-0">[=]</span>
+          <div>
+            <div class="font-semibold text-slate-200">Bookends</div>
+            <div class="text-[11px] text-slate-400">First and last runes in the line must match.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-slate-800">
+          <span class="w-8 h-7 rounded bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-indigo-300 shrink-0">↔</span>
+          <div>
+            <div class="font-semibold text-slate-200">Palindrome</div>
+            <div class="text-[11px] text-slate-400">Line reads identically forward and backward.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-slate-800">
+          <span class="w-8 h-7 rounded bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-rose-300 shrink-0">&gt;</span>
+          <div>
+            <div class="font-semibold text-slate-200">Strict Majority</div>
+            <div class="text-[11px] text-slate-400">Shown rune outnumbers every other single rune type.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-900/65 p-2 rounded-lg border border-amber-500/25">
+          <span class="w-8 h-7 rounded bg-amber-500/20 border border-amber-400/60 flex items-center justify-center font-bold text-amber-300 shrink-0">⚓</span>
+          <div>
+            <div class="font-semibold text-amber-200">Anchor Lock</div>
+            <div class="text-[11px] text-slate-400">Pinned sigil stays fixed while other rules rotate past it.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- How To Play Modal -->
+  <div id="howToModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#181d28] border-2 border-amber-500/60 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-arcane text-xl font-bold text-amber-300">How to Weave</h3>
+        <button id="closeHowTo" class="text-slate-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+        <p><strong class="text-white">1. Swap Adjacent Runes:</strong> Click or tap any rune on the 5×5 board, then tap an orthogonally adjacent neighbor to swap their places.</p>
+        <p><strong class="text-amber-300">2. The Clockwork Shift:</strong> Immediately after every swap, all unlocked perimeter Rule Sigils advance <strong class="text-white">1 step clockwise</strong> around the 20-slot track—shifting from columns onto rows and vice versa!</p>
+        <p><strong class="text-cyan-300">3. Project Ahead:</strong> Hover or tap any perimeter sigil to highlight the line it governs now (gold) and the slot &amp; line it will shift to after your next move (cyan dashed).</p>
+        <p><strong class="text-emerald-400">4. Harmonize the Loom:</strong> Turn every active perimeter sigil emerald green simultaneously to solve the puzzle.</p>
+      </div>
+      <button id="gotItBtn" class="btn-primary-gold w-full py-2.5 rounded-xl text-sm mt-2">Begin Weaving</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victoryModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#181d28] border-2 border-emerald-500/70 rounded-2xl max-w-sm w-full p-6 text-center shadow-[0_0_50px_rgba(16,185,129,0.28)] space-y-4 animate-pop">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 mx-auto">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+
+      <div>
+        <h2 class="font-arcane text-2xl font-bold text-emerald-300 tracking-wide">LOOM HARMONIZED</h2>
+        <p id="victorySubtitle" class="text-xs text-slate-400 mt-1">All sigils aligned in resonance</p>
+      </div>
+
+      <!-- Star Rating -->
+      <div id="starContainer" class="flex items-center justify-center gap-2 py-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex justify-around text-sm">
+        <div>
+          <span class="text-[11px] text-slate-400 block">Your Moves</span>
+          <strong id="finalMoves" class="text-lg text-white">5</strong>
+        </div>
+        <div class="w-[1px] bg-slate-700"></div>
+        <div>
+          <span class="text-[11px] text-slate-400 block">Target Par</span>
+          <strong id="finalPar" class="text-lg text-amber-300">6</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnReplayVictory" class="btn-brass py-2.5 rounded-xl text-sm font-semibold">Replay</button>
+        <button id="btnNextVictory" class="btn-primary-gold py-2.5 rounded-xl text-sm">Next Loom</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CYPHER LOOM — Complete Game Engine, Procedural Generator & Web Audio
+     * =========================================================================
+     */
+
+    const SIZE = 5;
+    const TRACK_LEN = SIZE * 4; // 20 perimeter slots
+    const RUNE_KEYS = ['solar', 'lunar', 'tide', 'root'];
+
+    // --- 1. RUNES & VISUAL SVG DEFINITIONS ---
+    const RUNES = {
+      solar: {
+        id: 'solar',
+        name: 'Solar',
+        color: '#fbbf24',
+        bg: 'rgba(251, 191, 36, 0.14)',
+        border: 'rgba(251, 191, 36, 0.45)',
+        svg: `<svg viewBox="0 0 32 32" class="w-3/5 h-3/5 drop-shadow-[0_0_6px_rgba(251,191,36,0.55)]" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round">
+                <circle cx="16" cy="16" r="5.5" fill="rgba(251,191,36,0.28)" />
+                <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3M7.2 7.2l2.1 2.1M22.7 22.7l2.1 2.1M24.8 7.2l-2.1 2.1M9.3 22.7l-2.1 2.1" />
+              </svg>`,
+        miniSvg: `<svg viewBox="0 0 24 24" class="w-4 h-4 inline-block" fill="none" stroke="#fbbf24" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="4.5" fill="rgba(251,191,36,0.35)"/>
+                    <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>
+                  </svg>`
+      },
+      lunar: {
+        id: 'lunar',
+        name: 'Lunar',
+        color: '#818cf8',
+        bg: 'rgba(129, 140, 248, 0.14)',
+        border: 'rgba(129, 140, 248, 0.45)',
+        svg: `<svg viewBox="0 0 32 32" class="w-3/5 h-3/5 drop-shadow-[0_0_6px_rgba(129,140,248,0.55)]" fill="rgba(129,140,248,0.28)" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22.5 19.8A9.5 9.5 0 0 1 12.2 9.5c0-1.6.4-3.1 1.1-4.4A10 10 0 1 0 26.9 18.7c-1.3.7-2.8 1.1-4.4 1.1z" />
+              </svg>`,
+        miniSvg: `<svg viewBox="0 0 24 24" class="w-4 h-4 inline-block" fill="rgba(129,140,248,0.35)" stroke="#818cf8" stroke-width="2.4">
+                    <path d="M17.5 15.2A7.5 7.5 0 0 1 8.8 6.5c0-1.2.3-2.3.8-3.3A8 8 0 1 0 20.8 14.4c-1 .5-2.1.8-3.3.8z"/>
+                  </svg>`
+      },
+      tide: {
+        id: 'tide',
+        name: 'Tide',
+        color: '#22d3ee',
+        bg: 'rgba(34, 211, 238, 0.14)',
+        border: 'rgba(34, 211, 238, 0.45)',
+        svg: `<svg viewBox="0 0 32 32" class="w-3/5 h-3/5 drop-shadow-[0_0_6px_rgba(34,211,238,0.55)]" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4.5C16 4.5 7.5 14 7.5 19.5a8.5 8.5 0 0 0 17 0C24.5 14 16 4.5 16 4.5z" fill="rgba(34,211,238,0.25)"/>
+                <path d="M11.5 20.5c1.5 1.8 4.5 2.2 6.8.5" />
+              </svg>`,
+        miniSvg: `<svg viewBox="0 0 24 24" class="w-4 h-4 inline-block" fill="rgba(34,211,238,0.35)" stroke="#22d3ee" stroke-width="2.4">
+                    <path d="M12 3S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3z"/>
+                  </svg>`
+      },
+      root: {
+        id: 'root',
+        name: 'Root',
+        color: '#34d399',
+        bg: 'rgba(52, 211, 153, 0.14)',
+        border: 'rgba(52, 211, 153, 0.45)',
+        svg: `<svg viewBox="0 0 32 32" class="w-3/5 h-3/5 drop-shadow-[0_0_6px_rgba(52,211,153,0.55)]" fill="rgba(52,211,153,0.25)" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="16,4 26,16 16,28 6,16" />
+                <circle cx="16" cy="16" r="2.5" fill="#34d399" />
+              </svg>`,
+        miniSvg: `<svg viewBox="0 0 24 24" class="w-4 h-4 inline-block" fill="rgba(52,211,153,0.35)" stroke="#34d399" stroke-width="2.4">
+                    <polygon points="12,3 20,12 12,21 4,12"/>
+                  </svg>`
+      }
+    };
+
+    // --- 2. WEB AUDIO SYNTHESIZER & LOOPING MUSIC PLAYER ---
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.musicMuted = false;
+    this.musicStarted = false;
+    this.isStartingMusic = false;
+
+    // Automatically loads "Cipher Game Loop.mp3" from /cipher-loom/
+    this.bgm = new Audio(encodeURI('/cipher-loom/Cipher Game Loop.mp3'));
+    this.bgm.loop = true;
+    this.bgm.volume = 0.42; // Balanced underneath rune chimes
+    this.bgm.preload = 'auto';
+     
+    this.bgm.addEventListener('error', () => {
+  console.error('BGM load error:', this.bgm.error, 'src:', this.bgm.src);
+});
+this.bgm.addEventListener('canplaythrough', () => {
+  console.log('BGM ready to play:', this.bgm.src);
+});
+    this.bindFirstInteraction();
+  }
+
+  bindFirstInteraction() {
+    const unlock = () => {
+      this.init();
+      if (this.musicStarted) {
+        document.removeEventListener('pointerdown', unlock);
+        document.removeEventListener('keydown', unlock);
+      }
+    };
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('keydown', unlock, { passive: true });
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    this.tryStartMusic();
+  }
+
+  tryStartMusic() {
+    if (this.muted || this.musicMuted || this.isStartingMusic) return;
+    if (!this.bgm.paused) {
+      this.musicStarted = true;
+      return;
+    }
+
+    this.isStartingMusic = true;
+    this.bgm.play()
+      .then(() => {
+        this.musicStarted = true;
+      })
+      .catch(() => {
+        // Will retry automatically on next user interaction
+      })
+      .finally(() => {
+        this.isStartingMusic = false;
+      });
+  }
+
+      loadCustomTrack(file) {
+  if (!file) return;
+  if (this.bgm.src.startsWith('blob:')) {
+    URL.revokeObjectURL(this.bgm.src);
+  }
+  const objectUrl = URL.createObjectURL(file);
+  this.bgm.pause();
+  this.bgm.src = objectUrl;
+  this.bgm.loop = true;
+  this.musicMuted = false;
+  this.tryStartMusic();
+}
+
+      toggleMusic() {
+        this.musicMuted = !this.musicMuted;
+        if (this.musicMuted) {
+          this.bgm.pause();
+        } else {
+          this.tryStartMusic();
+        }
+        return this.musicMuted;
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          this.bgm.pause();
+        } else if (!this.musicMuted) {
+          this.tryStartMusic();
+        }
+        return this.muted;
+      }
+
+      playSelect() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playSwapAndShift(satisfiedCount, totalCount) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+
+        // 1) Tactile stone swap thud
+        const thud = this.ctx.createOscillator();
+        const thudGain = this.ctx.createGain();
+        thud.type = 'sine';
+        thud.frequency.setValueAtTime(190, now);
+        thud.frequency.exponentialRampToValueAtTime(95, now + 0.11);
+        thudGain.gain.setValueAtTime(0.2, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        thud.connect(thudGain);
+        thudGain.connect(this.ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.13);
+
+        // 2) Clockwork ratchet clicks (3 crisp ticks)
+        [0.06, 0.12, 0.18].forEach((offset, idx) => {
+          const tick = this.ctx.createOscillator();
+          const tickGain = this.ctx.createGain();
+          tick.type = 'square';
+          tick.frequency.setValueAtTime(680 + idx * 90, now + offset);
+          tickGain.gain.setValueAtTime(0.045, now + offset);
+          tickGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.025);
+          tick.connect(tickGain);
+          tickGain.connect(this.ctx.destination);
+          tick.start(now + offset);
+          tick.stop(now + offset + 0.03);
+        });
+
+        // 3) Harmonic resonance chime proportional to satisfied rules
+        const ratio = totalCount > 0 ? satisfiedCount / totalCount : 0;
+        const scaleNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        const noteIndex = Math.min(scaleNotes.length - 1, Math.floor(ratio * (scaleNotes.length - 1)));
+        const freq = scaleNotes[noteIndex];
+
+        const chime = this.ctx.createOscillator();
+        const chimeGain = this.ctx.createGain();
+        chime.type = 'sine';
+        chime.frequency.setValueAtTime(freq, now + 0.2);
+        chimeGain.gain.setValueAtTime(0.001, now + 0.2);
+        chimeGain.gain.linearRampToValueAtTime(0.13, now + 0.23);
+        chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        chime.connect(chimeGain);
+        chimeGain.connect(this.ctx.destination);
+        chime.start(now + 0.2);
+        chime.stop(now + 0.6);
+      }
+
+      playUndo() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      playVictory() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Ascending Lydian/Major arpeggio
+        const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const start = now + i * 0.085;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.15, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.75);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.8);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // --- 3. DETERMINISTIC PRNG (For Daily Seed & Reproducibility) ---
+    function createRNG(seedString) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedString.length; i++) {
+        h ^= seedString.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function () {
+        h += h << 13; h ^= h >>> 7;
+        h += h << 3;  h ^= h >>> 17;
+        h += h << 5;
+        return ((h >>> 0) / 4294967296);
+      };
+    }
+
+    // --- 4. TRACK COORDINATE & LINE MAPPING ---
+    /**
+     * 20-Slot Track Indexing (Clockwise):
+     *  0..4  : Top edge (left to right)   -> governs columns 0..4
+     *  5..9  : Right edge (top to bottom) -> governs rows 0..4
+     * 10..14 : Bottom edge (right to left)-> governs columns 4..0
+     * 15..19 : Left edge (bottom to top)  -> governs rows 4..0
+     */
+    function getTrackSlotGridCoords(slotIdx) {
+      if (slotIdx >= 0 && slotIdx <= 4)   return { r: 0, c: slotIdx + 1 };
+      if (slotIdx >= 5 && slotIdx <= 9)   return { r: (slotIdx - 5) + 1, c: 6 };
+      if (slotIdx >= 10 && slotIdx <= 14) return { r: 6, c: 5 - (slotIdx - 10) };
+      if (slotIdx >= 15 && slotIdx <= 19) return { r: 5 - (slotIdx - 15), c: 0 };
+      return { r: 0, c: 0 };
+    }
+
+    function getGovernedLine(slotIdx) {
+      if (slotIdx >= 0 && slotIdx <= 4)   return { axis: 'col', index: slotIdx };
+      if (slotIdx >= 5 && slotIdx <= 9)   return { axis: 'row', index: slotIdx - 5 };
+      if (slotIdx >= 10 && slotIdx <= 14) return { axis: 'col', index: 4 - (slotIdx - 10) };
+      if (slotIdx >= 15 && slotIdx <= 19) return { axis: 'row', index: 4 - (slotIdx - 15) };
+      return { axis: 'row', index: 0 };
+    }
+
+    function extractLineRunes(grid, slotIdx) {
+      const { axis, index } = getGovernedLine(slotIdx);
+      const line = [];
+      for (let i = 0; i < SIZE; i++) {
+        line.push(axis === 'row' ? grid[index][i] : grid[i][index]);
+      }
+      return line;
+    }
+
+    /**
+     * Advances all non-locked rules 1 step clockwise around the 20-slot track.
+     * Locked rules stay pinned at their exact slot index; moving rules skip over locked slots!
+     */
+    function rotateTrackClockwise(track) {
+      const nextTrack = new Array(TRACK_LEN).fill(null);
+      const movableIndices = [];
+      for (let i = 0; i < TRACK_LEN; i++) {
+        if (track[i] && track[i].locked) {
+          nextTrack[i] = { ...track[i] };
+        } else {
+          movableIndices.push(i);
+        }
+      }
+      const mLen = movableIndices.length;
+      for (let k = 0; k < mLen; k++) {
+        const fromIdx = movableIndices[k];
+        const toIdx = movableIndices[(k + 1) % mLen];
+        nextTrack[toIdx] = track[fromIdx] ? { ...track[fromIdx] } : null;
+      }
+      return nextTrack;
+    }
+
+    /**
+     * Inverse operation for procedural level generation:
+     * Advances all non-locked rules 1 step counter-clockwise.
+     */
+    function rotateTrackCounterClockwise(track) {
+      const prevTrack = new Array(TRACK_LEN).fill(null);
+      const movableIndices = [];
+      for (let i = 0; i < TRACK_LEN; i++) {
+        if (track[i] && track[i].locked) {
+          prevTrack[i] = { ...track[i] };
+        } else {
+          movableIndices.push(i);
+        }
+      }
+      const mLen = movableIndices.length;
+      for (let k = 0; k < mLen; k++) {
+        const fromIdx = movableIndices[k];
+        const toIdx = movableIndices[(k - 1 + mLen) % mLen];
+        prevTrack[toIdx] = track[fromIdx] ? { ...track[fromIdx] } : null;
+      }
+      return prevTrack;
+    }
+
+    /**
+     * Computes where a specific slot index will move after the next clockwise shift.
+     */
+    function getNextSlotIndex(track, slotIdx) {
+      if (!track[slotIdx] || track[slotIdx].locked) return slotIdx;
+      const movableIndices = [];
+      for (let i = 0; i < TRACK_LEN; i++) {
+        if (!track[i] || !track[i].locked) movableIndices.push(i);
+      }
+      const pos = movableIndices.indexOf(slotIdx);
+      if (pos === -1) return slotIdx;
+      return movableIndices[(pos + 1) % movableIndices.length];
+    }
+
+    // --- 5. RULE EVALUATION & DESCRIPTION ---
+    function evaluateRule(rule, line) {
+      if (!rule) return true;
+      switch (rule.type) {
+        case 'no_adj': {
+          for (let i = 0; i < line.length - 1; i++) {
+            if (line[i] === rule.rune && line[i + 1] === rule.rune) return false;
+          }
+          return true;
+        }
+        case 'exact': {
+          const count = line.filter(r => r === rule.rune).length;
+          return count === rule.count;
+        }
+        case 'bookends': {
+          return line[0] === line[line.length - 1];
+        }
+        case 'palindrome': {
+          for (let i = 0; i < Math.floor(line.length / 2); i++) {
+            if (line[i] !== line[line.length - 1 - i]) return false;
+          }
+          return true;
+        }
+        case 'majority': {
+          const counts = {};
+          RUNE_KEYS.forEach(k => counts[k] = 0);
+          line.forEach(r => counts[r]++);
+          const targetCount = counts[rule.rune];
+          for (const k of RUNE_KEYS) {
+            if (k !== rule.rune && counts[k] >= targetCount) return false;
+          }
+          return true;
+        }
+        default:
+          return true;
+      }
+    }
+
+    function describeRule(rule, slotIdx) {
+      const { axis, index } = getGovernedLine(slotIdx);
+      const lineLabel = `${axis === 'row' ? 'Row' : 'Col'} ${index + 1}`;
+      const rName = rule.rune ? RUNES[rule.rune].name : '';
+      const lockNote = rule.locked ? ' [Anchored]' : '';
+
+      switch (rule.type) {
+        case 'no_adj':
+          return `${lineLabel}: No adjacent ${rName} runes${lockNote}`;
+        case 'exact':
+          return `${lineLabel}: Exactly ${rule.count} ${rName} rune${rule.count === 1 ? '' : 's'}${lockNote}`;
+        case 'bookends':
+          return `${lineLabel}: First and last runes must match${lockNote}`;
+        case 'palindrome':
+          return `${lineLabel}: Must read identically forward & backward${lockNote}`;
+        case 'majority':
+          return `${lineLabel}: ${rName} must strictly outnumber every other color${lockNote}`;
+        default:
+          return lineLabel;
+      }
+    }
+
+    function countSatisfiedRules(grid, track) {
+      let total = 0;
+      let satisfied = 0;
+      for (let i = 0; i < TRACK_LEN; i++) {
+        if (track[i]) {
+          total++;
+          const line = extractLineRunes(grid, i);
+          if (evaluateRule(track[i], line)) satisfied++;
+        }
+      }
+      return { satisfied, total };
+    }
+
+    // --- 6. PROCEDURAL REVERSE-SCRAMBLE PUZZLE GENERATOR ---
+    function generateCandidateRulesForLine(line, rng, simpleOnly = false) {
+      const candidates = [];
+
+      // Straightforward rules available in all modes
+      // Check Bookends
+      if (evaluateRule({ type: 'bookends' }, line)) {
+        candidates.push({ type: 'bookends' });
+      }
+
+      // Check Exact Count (1, 2, or 3)
+      for (const r of RUNE_KEYS) {
+        const cnt = line.filter(x => x === r).length;
+        if (cnt >= 1 && cnt <= 3) {
+          candidates.push({ type: 'exact', rune: r, count: cnt });
+        }
+      }
+
+      if (!simpleOnly) {
+        // Check Palindrome
+        if (evaluateRule({ type: 'palindrome' }, line)) {
+          candidates.push({ type: 'palindrome' });
+        }
+
+        // Check Majority
+        for (const r of RUNE_KEYS) {
+          if (evaluateRule({ type: 'majority', rune: r }, line)) {
+            candidates.push({ type: 'majority', rune: r });
+          }
+        }
+
+        // Check No Adjacents (only when at least 2 of that rune exist so it's meaningful)
+        for (const r of RUNE_KEYS) {
+          const cnt = line.filter(x => x === r).length;
+          if (cnt >= 2 && evaluateRule({ type: 'no_adj', rune: r }, line)) {
+            candidates.push({ type: 'no_adj', rune: r });
+          }
+        }
+      }
+
+      // Shuffle candidates deterministically
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      return candidates;
+    }
+
+    function generatePuzzle(difficulty) {
+      const configs = {
+        novice:     { par: 2, ruleCount: 3, lockedCount: 0, label: 'NOVICE', simpleOnly: true, avoidCorners: true },
+        apprentice: { par: 4, ruleCount: 4, lockedCount: 0, label: 'APPRENTICE', simpleOnly: false, avoidCorners: false },
+        weaver:     { par: 6, ruleCount: 6, lockedCount: 0, label: 'WEAVER', simpleOnly: false, avoidCorners: false },
+        archmage:   { par: 9, ruleCount: 8, lockedCount: 1, label: 'ARCHMAGE', simpleOnly: false, avoidCorners: false },
+        daily:      { par: 6, ruleCount: 7, lockedCount: 1, label: 'DAILY SEED', simpleOnly: false, avoidCorners: false }
+      };
+
+      const cfg = configs[difficulty] || configs.novice;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const seedStr = difficulty === 'daily'
+        ? `cypher-loom-daily-${todayStr}`
+        : `cypher-loom-${difficulty}-${Date.now()}-${Math.random()}`;
+
+      const rng = createRNG(seedStr);
+
+      // Step 1: Build a rich 5x5 solved grid
+      const solvedGrid = Array.from({ length: SIZE }, () =>
+        Array.from({ length: SIZE }, () => RUNE_KEYS[Math.floor(rng() * RUNE_KEYS.length)])
+      );
+
+      // Occasionally sculpt 1 row or column into a palindrome on non-novice modes
+      if (!cfg.simpleOnly && rng() < 0.65) {
+        const targetIdx = Math.floor(rng() * SIZE);
+        const isRow = rng() < 0.5;
+        const a = RUNE_KEYS[Math.floor(rng() * RUNE_KEYS.length)];
+        const b = RUNE_KEYS[Math.floor(rng() * RUNE_KEYS.length)];
+        const mid = RUNE_KEYS[Math.floor(rng() * RUNE_KEYS.length)];
+        const pal = [a, b, mid, b, a];
+        for (let i = 0; i < SIZE; i++) {
+          if (isRow) solvedGrid[targetIdx][i] = pal[i];
+          else solvedGrid[i][targetIdx] = pal[i];
+        }
+      }
+
+      // Step 2: Populate N satisfied rules across the 20 track slots
+      // In Novice mode, keep rules on straight middle segments (indices 2..4, 7..9, 12..14, 17..19)
+      // so after a 2-step counter-clockwise scramble they land on (0..2, 5..7, 10..12, 15..17) and never wrap a corner!
+      let slotOrder = Array.from({ length: TRACK_LEN }, (_, i) => i);
+      if (cfg.avoidCorners) {
+        slotOrder = slotOrder.filter(idx => (idx % 5) >= cfg.par);
+      }
+
+      for (let i = slotOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [slotOrder[i], slotOrder[j]] = [slotOrder[j], slotOrder[i]];
+      }
+
+      const solvedTrack = new Array(TRACK_LEN).fill(null);
+      let placed = 0;
+      let lockedPlaced = 0;
+
+      for (const slotIdx of slotOrder) {
+        if (placed >= cfg.ruleCount) break;
+        const line = extractLineRunes(solvedGrid, slotIdx);
+        const candidates = generateCandidateRulesForLine(line, rng, cfg.simpleOnly);
+        if (candidates.length > 0) {
+          const chosen = candidates[0];
+          if (lockedPlaced < cfg.lockedCount && placed > 0) {
+            chosen.locked = true;
+            lockedPlaced++;
+          } else {
+            chosen.locked = false;
+          }
+          solvedTrack[slotIdx] = chosen;
+          placed++;
+        }
+      }
+
+      // Step 3: Perform K reverse moves (swap adjacent tiles + rotate track counter-clockwise)
+      // Record the exact forward solution path in reverse order so the Hint button can guide players
+      let grid = solvedGrid.map(row => [...row]);
+      let track = solvedTrack.map(r => (r ? { ...r } : null));
+      const solutionSwaps = [];
+
+      const allAdjacentPairs = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (r + 1 < SIZE) allAdjacentPairs.push([[r, c], [r + 1, c]]);
+          if (c + 1 < SIZE) allAdjacentPairs.push([[r, c], [r, c + 1]]);
+        }
+      }
+
+      let lastPairKey = '';
+      for (let step = 0; step < cfg.par; step++) {
+        // Filter out the exact reverse of the immediately preceding swap and prefer distinct rune colors
+        const validPairs = allAdjacentPairs.filter(pair => {
+          const key = `${pair[0][0]},${pair[0][1]}-${pair[1][0]},${pair[1][1]}`;
+          return key !== lastPairKey && grid[pair[0][0]][pair[0][1]] !== grid[pair[1][0]][pair[1][1]];
+        });
+
+        const pool = validPairs.length > 0 ? validPairs : allAdjacentPairs;
+        const chosenPair = pool[Math.floor(rng() * pool.length)];
+        const [[r1, c1], [r2, c2]] = chosenPair;
+
+        // Swap tiles
+        const tmp = grid[r1][c1];
+        grid[r1][c1] = grid[r2][c2];
+        grid[r2][c2] = tmp;
+
+        // Counter-clockwise track shift (inverse of player's clockwise move)
+        track = rotateTrackCounterClockwise(track);
+        lastPairKey = `${r1},${c1}-${r2},${c2}`;
+        solutionSwaps.unshift([
+          { r: r1, c: c1 },
+          { r: r2, c: c2 }
+        ]);
+      }
+
+      // Safety check: if scrambled board happens to already satisfy all rules, perform 1 extra scramble move
+      const check = countSatisfiedRules(grid, track);
+      if (check.satisfied === check.total) {
+        const fallbackPair = allAdjacentPairs.find(pair => grid[pair[0][0]][pair[0][1]] !== grid[pair[1][0]][pair[1][1]]) || allAdjacentPairs[0];
+        const [[r1, c1], [r2, c2]] = fallbackPair;
+        const tmp = grid[r1][c1];
+        grid[r1][c1] = grid[r2][c2];
+        grid[r2][c2] = tmp;
+        track = rotateTrackCounterClockwise(track);
+        solutionSwaps.unshift([
+          { r: r1, c: c1 },
+          { r: r2, c: c2 }
+        ]);
+      }
+
+      return {
+        grid,
+        track,
+        par: solutionSwaps.length,
+        solutionSwaps,
+        label: difficulty === 'daily' ? `DAILY • ${todayStr}` : cfg.label
+      };
+    }
+
+    // --- 7. GAME STATE & UI CONTROLLER ---
+    const state = {
+      difficulty: 'novice',
+      initialGrid: [],
+      initialTrack: [],
+      initialSolution: [],
+      solutionStack: [], // Remaining swaps from current state to solved state
+      grid: [],
+      track: [],
+      par: 2,
+      label: 'NOVICE',
+      moves: 0,
+      history: [],
+      selectedCell: null, // { r, c }
+      hintCells: null,    // [{ r, c }, { r, c }]
+      hoveredSlot: null,  // 0..19
+      gearAngle: 0,
+      won: false
+    };
+
+    const dom = {
+      loomGrid: document.getElementById('loomGrid'),
+      moveCounter: document.getElementById('moveCounter'),
+      parDisplay: document.getElementById('parDisplay'),
+      satisfiedCounter: document.getElementById('satisfiedCounter'),
+      seedBadge: document.getElementById('seedBadge'),
+      inspectorText: document.getElementById('inspectorText'),
+      btnUndo: document.getElementById('btnUndo'),
+      btnHint: document.getElementById('btnHint'),
+      btnReset: document.getElementById('btnReset'),
+      btnNewPuzzle: document.getElementById('btnNewPuzzle'),
+      difficultySelect: document.getElementById('difficultySelect'),
+      btnMusicToggle: document.getElementById('btnMusicToggle'),
+      musicStatusLabel: document.getElementById('musicStatusLabel'),
+      audioFileInput: document.getElementById('audioFileInput'),
+      btnMute: document.getElementById('btnMute'),
+      iconSoundOn: document.getElementById('iconSoundOn'),
+      iconSoundOff: document.getElementById('iconSoundOff'),
+      btnHowToPlay: document.getElementById('btnHowToPlay'),
+      howToModal: document.getElementById('howToModal'),
+      closeHowTo: document.getElementById('closeHowTo'),
+      gotItBtn: document.getElementById('gotItBtn'),
+      victoryModal: document.getElementById('victoryModal'),
+      starContainer: document.getElementById('starContainer'),
+      finalMoves: document.getElementById('finalMoves'),
+      finalPar: document.getElementById('finalPar'),
+      btnReplayVictory: document.getElementById('btnReplayVictory'),
+      btnNextVictory: document.getElementById('btnNextVictory')
+    };
+
+    function initLegendIcons() {
+      document.getElementById('legendSolar').innerHTML = RUNES.solar.svg.replace('w-3/5 h-3/5', 'w-full h-full');
+      document.getElementById('legendLunar').innerHTML = RUNES.lunar.svg.replace('w-3/5 h-3/5', 'w-full h-full');
+      document.getElementById('legendTide').innerHTML = RUNES.tide.svg.replace('w-3/5 h-3/5', 'w-full h-full');
+      document.getElementById('legendRoot').innerHTML = RUNES.root.svg.replace('w-3/5 h-3/5', 'w-full h-full');
+    }
+
+    function startNewPuzzle(difficulty = state.difficulty) {
+      state.difficulty = difficulty;
+      const puzzle = generatePuzzle(difficulty);
+      state.initialGrid = puzzle.grid.map(r => [...r]);
+      state.initialTrack = puzzle.track.map(t => (t ? { ...t } : null));
+      state.initialSolution = puzzle.solutionSwaps.map(pair => [{ ...pair[0] }, { ...pair[1] }]);
+      state.par = puzzle.par;
+      state.label = puzzle.label;
+      resetCurrentPuzzle(false);
+    }
+
+    function resetCurrentPuzzle(playSound = true) {
+      state.grid = state.initialGrid.map(r => [...r]);
+      state.track = state.initialTrack.map(t => (t ? { ...t } : null));
+      state.solutionStack = state.initialSolution.map(pair => [{ ...pair[0] }, { ...pair[1] }]);
+      state.moves = 0;
+      state.history = [];
+      state.selectedCell = null;
+      state.hintCells = null;
+      state.hoveredSlot = null;
+      state.won = false;
+      dom.victoryModal.classList.add('hidden');
+      dom.victoryModal.classList.remove('flex');
+      if (playSound) sfx.playUndo();
+      renderBoard(false);
+    }
+
+    function undoMove() {
+      if (state.history.length === 0 || state.won) return;
+      const prev = state.history.pop();
+      state.grid = prev.grid;
+      state.track = prev.track;
+      state.solutionStack = prev.solutionStack;
+      state.moves = Math.max(0, state.moves - 1);
+      state.selectedCell = null;
+      state.hintCells = null;
+      state.gearAngle -= 45;
+      sfx.playUndo();
+      renderBoard(true);
+    }
+
+    function triggerHint() {
+      if (state.won || state.solutionStack.length === 0) return;
+      const nextPair = state.solutionStack[0];
+      state.hintCells = [{ ...nextPair[0] }, { ...nextPair[1] }];
+      state.selectedCell = null;
+      sfx.playSelect();
+      renderBoard(false);
+    }
+
+    function sameCellPair(a1, a2, b1, b2) {
+      return (
+        (a1.r === b1.r && a1.c === b1.c && a2.r === b2.r && a2.c === b2.c) ||
+        (a1.r === b2.r && a1.c === b2.c && a2.r === b1.r && a2.c === b1.c)
+      );
+    }
+
+    function handleCellClick(r, c) {
+      if (state.won) return;
+
+      if (!state.selectedCell) {
+        state.selectedCell = { r, c };
+        sfx.playSelect();
+        renderBoard(false);
+        return;
+      }
+
+      const { r: sr, c: sc } = state.selectedCell;
+      if (sr === r && sc === c) {
+        // Deselect
+        state.selectedCell = null;
+        sfx.playSelect();
+        renderBoard(false);
+        return;
+      }
+
+      const isAdjacent = Math.abs(sr - r) + Math.abs(sc - c) === 1;
+      if (!isAdjacent) {
+        // Select the newly clicked cell instead
+        state.selectedCell = { r, c };
+        sfx.playSelect();
+        renderBoard(false);
+        return;
+      }
+
+      // Execute valid swap!
+      state.history.push({
+        grid: state.grid.map(row => [...row]),
+        track: state.track.map(t => (t ? { ...t } : null)),
+        solutionStack: state.solutionStack.map(pair => [{ ...pair[0] }, { ...pair[1] }])
+      });
+
+      // Update solutionStack for Hint tracking:
+      // If the player matched the top of solutionStack, pop it; otherwise push this swap onto the front so Undo-via-swap stays valid
+      if (
+        state.solutionStack.length > 0 &&
+        sameCellPair(state.solutionStack[0][0], state.solutionStack[0][1], { r: sr, c: sc }, { r, c })
+      ) {
+        state.solutionStack.shift();
+      } else {
+        state.solutionStack.unshift([{ r: sr, c: sc }, { r, c }]);
+      }
+
+      const temp = state.grid[sr][sc];
+      state.grid[sr][sc] = state.grid[r][c];
+      state.grid[r][c] = temp;
+
+      // Advance non-locked perimeter rules 1 step clockwise
+      state.track = rotateTrackClockwise(state.track);
+      state.moves++;
+      state.selectedCell = null;
+      state.hintCells = null;
+      state.gearAngle += 45;
+
+      const { satisfied, total } = countSatisfiedRules(state.grid, state.track);
+      sfx.playSwapAndShift(satisfied, total);
+
+      renderBoard(true);
+
+      if (satisfied === total && total > 0) {
+        state.won = true;
+        setTimeout(() => showVictoryModal(), 420);
+      }
+    }
+
+    function showVictoryModal() {
+      sfx.playVictory();
+      dom.finalMoves.textContent = state.moves;
+      dom.finalPar.textContent = state.par;
+
+      let stars = 1;
+      if (state.moves <= state.par) stars = 3;
+      else if (state.moves <= state.par + 2) stars = 2;
+
+      dom.starContainer.innerHTML = '';
+      for (let i = 1; i <= 3; i++) {
+        const earned = i <= stars;
+        const starEl = document.createElement('div');
+        starEl.innerHTML = `
+          <svg class="w-9 h-9 ${earned ? 'text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.7)]' : 'text-slate-700'}" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        `;
+        dom.starContainer.appendChild(starEl);
+      }
+
+      dom.victoryModal.classList.remove('hidden');
+      dom.victoryModal.classList.add('flex');
+    }
+
+    function renderRuleBadgeContent(rule) {
+      const mini = rule.rune ? RUNES[rule.rune].miniSvg : '';
+      switch (rule.type) {
+        case 'no_adj':
+          return `<div class="flex items-center justify-center gap-0.5 font-extrabold text-xs sm:text-sm text-slate-100 leading-none">
+                    <span>≠</span>${mini}
+                  </div>
+                  <span class="text-[8px] sm:text-[9px] uppercase tracking-tighter text-slate-300/80 mt-0.5 font-semibold">No Adj</span>`;
+        case 'exact':
+          return `<div class="flex items-center justify-center gap-0.5 font-extrabold text-xs sm:text-sm text-slate-100 leading-none">
+                    <span>=${rule.count}</span>${mini}
+                  </div>
+                  <span class="text-[8px] sm:text-[9px] uppercase tracking-tighter text-slate-300/80 mt-0.5 font-semibold">Exact</span>`;
+        case 'bookends':
+          return `<div class="font-extrabold text-xs sm:text-sm text-emerald-200 tracking-tight leading-none">[ = ]</div>
+                  <span class="text-[8px] sm:text-[9px] uppercase tracking-tighter text-slate-300/80 mt-0.5 font-semibold">Ends</span>`;
+        case 'palindrome':
+          return `<div class="font-extrabold text-sm sm:text-base text-indigo-200 leading-none">↔</div>
+                  <span class="text-[8px] sm:text-[9px] uppercase tracking-tighter text-slate-300/80 mt-0.5 font-semibold">Mirror</span>`;
+        case 'majority':
+          return `<div class="flex items-center justify-center gap-0.5 font-extrabold text-xs sm:text-sm text-slate-100 leading-none">
+                    <span>&gt;</span>${mini}
+                  </div>
+                  <span class="text-[8px] sm:text-[9px] uppercase tracking-tighter text-slate-300/80 mt-0.5 font-semibold">Most</span>`;
+        default:
+          return '';
+      }
+    }
+
+    function renderCornerGear() {
+      return `
+        <div class="corner-gear rounded-lg">
+          <svg class="gear-svg w-3/5 h-3/5 text-amber-500/65" style="transform: rotate(${state.gearAngle}deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M19.4 4.6l-2.1 2.1M6.7 17.3l-2.1 2.1" />
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderBoard(animateShift = false) {
+      // Update Header Counters
+      dom.moveCounter.textContent = state.moves;
+      dom.moveCounter.className = state.moves <= state.par
+        ? 'text-base sm:text-lg font-bold text-slate-100'
+        : 'text-base sm:text-lg font-bold text-amber-400';
+      dom.parDisplay.textContent = state.par;
+      dom.seedBadge.textContent = state.label;
+
+      const { satisfied, total } = countSatisfiedRules(state.grid, state.track);
+      dom.satisfiedCounter.textContent = `${satisfied} / ${total}`;
+
+      dom.btnUndo.disabled = state.history.length === 0 || state.won;
+      dom.btnHint.disabled = state.won || state.solutionStack.length === 0;
+      dom.btnReset.disabled = state.moves === 0;
+
+      // Determine Hover Projections
+      let activeLine = null;
+      let futureLine = null;
+      let futureSlotIdx = null;
+
+      if (state.hoveredSlot !== null && state.track[state.hoveredSlot]) {
+        activeLine = getGovernedLine(state.hoveredSlot);
+        futureSlotIdx = getNextSlotIndex(state.track, state.hoveredSlot);
+        futureLine = getGovernedLine(futureSlotIdx);
+        dom.inspectorText.innerHTML = `<span class="text-amber-300 font-semibold">${describeRule(state.track[state.hoveredSlot], state.hoveredSlot)}</span>`;
+      } else if (state.hintCells) {
+        const [h1, h2] = state.hintCells;
+        dom.inspectorText.innerHTML = `<span class="text-cyan-300 font-semibold">Hint:</span> Swap <strong class="text-amber-300">Row ${h1.r + 1}, Col ${h1.c + 1}</strong> with <strong class="text-amber-300">Row ${h2.r + 1}, Col ${h2.c + 1}</strong>.`;
+      } else {
+        dom.inspectorText.innerHTML = state.selectedCell
+          ? `Selected rune at <strong class="text-amber-300">Row ${state.selectedCell.r + 1}, Col ${state.selectedCell.c + 1}</strong> — tap a highlighted neighbor to swap.`
+          : `Tap two adjacent runes to swap. Every swap rotates unlocked rules <strong class="text-amber-300">1 step clockwise</strong>.`;
+      }
+
+      // Build 7x7 Grid Cells
+      const cellsMatrix = Array.from({ length: 7 }, () => Array(7).fill(null));
+
+      // 1) Four Corners
+      cellsMatrix[0][0] = renderCornerGear();
+      cellsMatrix[0][6] = renderCornerGear();
+      cellsMatrix[6][0] = renderCornerGear();
+      cellsMatrix[6][6] = renderCornerGear();
+
+      // 2) 20 Perimeter Track Slots
+      for (let slotIdx = 0; slotIdx < TRACK_LEN; slotIdx++) {
+        const { r, c } = getTrackSlotGridCoords(slotIdx);
+        const rule = state.track[slotIdx];
+        const isFutureGhost = futureSlotIdx === slotIdx && futureSlotIdx !== state.hoveredSlot;
+
+        if (!rule) {
+          cellsMatrix[r][c] = `
+            <div class="track-slot rounded-lg flex items-center justify-center ${isFutureGhost ? 'future-ghost' : ''}">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500/20"></span>
+            </div>
+          `;
+        } else {
+          const line = extractLineRunes(state.grid, slotIdx);
+          const ok = evaluateRule(rule, line);
+          const statusClass = ok ? 'rule-satisfied' : 'rule-broken';
+          const shiftAnim = animateShift && !rule.locked ? 'animate-shift' : '';
+          const lockBadge = rule.locked ? `<div class="rule-locked-badge" title="Anchored (Does not move)">⚓</div>` : '';
+
+          cellsMatrix[r][c] = `
+            <div class="track-slot rounded-lg p-0.5 ${isFutureGhost ? 'future-ghost' : ''}"
+                 data-slot="${slotIdx}">
+              <div class="rule-card ${statusClass} ${shiftAnim}">
+                ${lockBadge}
+                ${renderRuleBadgeContent(rule)}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // 3) 5x5 Inner Rune Grid
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const runeKey = state.grid[r][c];
+          const rune = RUNES[runeKey];
+          const isSelected = state.selectedCell && state.selectedCell.r === r && state.selectedCell.c === c;
+          const isAdjHint = state.selectedCell &&
+            (Math.abs(state.selectedCell.r - r) + Math.abs(state.selectedCell.c - c) === 1);
+          const isStepHint = state.hintCells &&
+            state.hintCells.some(hc => hc.r === r && hc.c === c);
+
+          const inActiveLine = activeLine &&
+            ((activeLine.axis === 'row' && activeLine.index === r) ||
+             (activeLine.axis === 'col' && activeLine.index === c));
+
+          const inFutureLine = futureLine && !inActiveLine &&
+            ((futureLine.axis === 'row' && futureLine.index === r) ||
+             (futureLine.axis === 'col' && futureLine.index === c));
+
+          const classes = [
+            'rune-cell',
+            isSelected ? 'selected' : '',
+            isAdjHint ? 'adjacent-hint' : '',
+            isStepHint ? 'hint-highlight' : '',
+            inActiveLine ? 'highlight-active-line' : '',
+            inFutureLine ? 'highlight-future-line' : ''
+          ].filter(Boolean).join(' ');
+
+          cellsMatrix[r + 1][c + 1] = `
+            <div class="${classes}" data-r="${r}" data-c="${c}" role="button" tabindex="0" aria-label="${rune.name} rune at row ${r + 1} column ${c + 1}">
+              ${rune.svg}
+            </div>
+          `;
+        }
+      }
+
+      dom.loomGrid.innerHTML = cellsMatrix.flat().join('');
+
+      // Attach Event Listeners
+      dom.loomGrid.querySelectorAll('.rune-cell').forEach(el => {
+        el.addEventListener('click', () => {
+          const r = parseInt(el.dataset.r, 10);
+          const c = parseInt(el.dataset.c, 10);
+          handleCellClick(r, c);
+        });
+      });
+
+      dom.loomGrid.querySelectorAll('[data-slot]').forEach(el => {
+        const slotIdx = parseInt(el.dataset.slot, 10);
+        el.addEventListener('mouseenter', () => {
+          if (state.hoveredSlot !== slotIdx) {
+            state.hoveredSlot = slotIdx;
+            renderBoard(false);
+          }
+        });
+        el.addEventListener('mouseleave', () => {
+          if (state.hoveredSlot === slotIdx) {
+            state.hoveredSlot = null;
+            renderBoard(false);
+          }
+        });
+        // Touch support for inspecting rules on mobile
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.hoveredSlot = state.hoveredSlot === slotIdx ? null : slotIdx;
+          renderBoard(false);
+        });
+      });
+    }
+
+    // --- 8. GLOBAL EVENT BINDINGS ---
+    dom.difficultySelect.addEventListener('change', (e) => {
+      startNewPuzzle(e.target.value);
+    });
+
+    dom.btnNewPuzzle.addEventListener('click', () => {
+      startNewPuzzle(state.difficulty);
+    });
+
+    dom.btnReset.addEventListener('click', () => {
+      resetCurrentPuzzle(true);
+    });
+
+    dom.btnUndo.addEventListener('click', () => {
+      undoMove();
+    });
+
+    dom.btnHint.addEventListener('click', () => {
+      triggerHint();
+    });
+
+    dom.btnMusicToggle.addEventListener('click', () => {
+  sfx.init();
+  const musicOff = sfx.toggleMusic();
+  dom.btnMusicToggle.classList.toggle('text-slate-500', musicOff);
+  dom.btnMusicToggle.classList.toggle('text-amber-300', !musicOff);
+  dom.musicStatusLabel.textContent = musicOff ? 'Muted' : 'Music';
+});
+
+dom.audioFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    sfx.init();
+    if (typeof sfx.bgm.src === 'string' && sfx.bgm.src.startsWith('blob:')) {
+      URL.revokeObjectURL(sfx.bgm.src);
+    }
+    sfx.loadCustomTrack(file);
+    dom.btnMusicToggle.classList.remove('text-slate-500');
+    dom.btnMusicToggle.classList.add('text-amber-300');
+    dom.musicStatusLabel.textContent = 'Playing';
+  }
+});
+
+dom.btnMute.addEventListener('click', () => {
+  sfx.init();
+  const muted = sfx.toggleMute();
+  dom.iconSoundOn.classList.toggle('hidden', muted);
+  dom.iconSoundOff.classList.toggle('hidden', !muted);
+});
+
+    dom.btnHowToPlay.addEventListener('click', () => {
+      dom.howToModal.classList.remove('hidden');
+      dom.howToModal.classList.add('flex');
+    });
+
+    [dom.closeHowTo, dom.gotItBtn].forEach(btn => {
+      btn.addEventListener('click', () => {
+        dom.howToModal.classList.add('hidden');
+        dom.howToModal.classList.remove('flex');
+      });
+    });
+
+    dom.btnReplayVictory.addEventListener('click', () => {
+      resetCurrentPuzzle(true);
+    });
+
+    dom.btnNextVictory.addEventListener('click', () => {
+      startNewPuzzle(state.difficulty);
+    });
+
+    // Keyboard shortcuts (Z for Undo, Escape to deselect / close modals)
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'z') {
+        undoMove();
+      } else if (e.key === 'Escape') {
+        state.selectedCell = null;
+        state.hintCells = null;
+        state.hoveredSlot = null;
+        dom.howToModal.classList.add('hidden');
+        dom.howToModal.classList.remove('flex');
+        renderBoard(false);
+      }
+    });
+
+    // Initialize App
+    initLegendIcons();
+    startNewPuzzle('novice');
+  </script>
+</body>
+</html>

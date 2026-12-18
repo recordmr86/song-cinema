@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Portfolio &amp; Listening Room — Song Cinema Records</title>
+  <meta name="description" content="Stream original compositions, orchestral works, solo piano, chamber music, holiday arrangements, sacred music, and sync cues by Ryan Record at Song Cinema Records." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Firebase Compat SDKs (connected to record-portfolio live catalog) -->
+  <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #100c09;
+      --panel: #19130f;
+      --panel-2: #221a14;
+      --brass: #d4a259;
+      --gold: #f4c95d;
+      --cream: #f5ead8;
+      --muted: #a69580;
+      --muted-soft: #7f6f5c;
+      --ember: #e76f51;
+      --vu-green: #6cd4a2;
+      --border: rgba(212, 162, 89, 0.24);
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse 80% 45% at 50% -8%, rgba(212, 162, 89, 0.1), transparent 62%),
+        var(--bg);
+      color: var(--cream);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .serif { font-family: 'Playfair Display', Georgia, serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace; }
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f8d882 0%, #d4a259 55%, #b57e34 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(16, 12, 9, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(212, 162, 89, 0.2);
+    }
+
+    .nav-inner {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--gold);
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 162, 89, 0.34);
+      background: rgba(25, 19, 15, 0.8);
+      transition: all 0.18s ease;
+    }
+
+    .back-link:hover {
+      border-color: var(--gold);
+      background: rgba(42, 32, 24, 0.95);
+    }
+
+    /* Hero Banner */
+    .room-hero {
+      padding: 44px 0 28px;
+    }
+
+    .studio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(25, 18, 13, 0.88);
+      border: 1px solid rgba(212, 162, 89, 0.42);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .tube-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5d47;
+      box-shadow: 0 0 8px rgba(255, 93, 71, 0.95);
+    }
+
+    /* Category Tabs */
+    .cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 24px 0 32px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(212, 162, 89, 0.16);
+    }
+
+    .cat-tab {
+      padding: 10px 16px;
+      border-radius: 9px;
+      background: rgba(25, 19, 15, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-tab:hover {
+      color: var(--cream);
+      border-color: rgba(212, 162, 89, 0.5);
+    }
+
+    .cat-tab.active {
+      background: linear-gradient(135deg, #f0c25b 0%, #c8913e 100%);
+      color: #120d09;
+      border-color: rgba(255, 232, 168, 0.7);
+      font-weight: 700;
+    }
+
+    .cat-header-card {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 20px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(28, 21, 16, 0.92), rgba(16, 12, 9, 0.96));
+      border: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .cat-header-card img {
+      width: 220px;
+      height: 136px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 162, 89, 0.3);
+    }
+
+    /* Track Grid */
+    .tracks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+      padding-bottom: 72px;
+    }
+
+    .track-card {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1b140f 0%, #120d0a 100%);
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .track-card:hover {
+      border-color: rgba(244, 201, 93, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .track-thumb {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-bottom: 1px solid rgba(212, 162, 89, 0.16);
+      background: #140f0b;
+    }
+
+    .track-placeholder {
+      width: 100%;
+      height: 150px;
+      background: radial-gradient(circle at 50% 40%, rgba(212, 162, 89, 0.16), #130e0a 75%);
+      border-bottom: 1px solid rgba(212, 162, 89, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--brass);
+    }
+
+    .track-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+    }
+
+    .track-title {
+      font-size: 20px;
+      line-height: 1.25;
+      color: var(--cream);
+    }
+
+    .track-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    audio {
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
+      border-radius: 8px;
+      filter: sepia(0.28) saturate(0.85) hue-rotate(355deg) contrast(0.95);
+    }
+
+    .buy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f0c25b 0%, #c8913e 100%);
+      color: #120d09;
+      font-weight: 700;
+      font-size: 13.5px;
+      transition: filter 0.18s ease, transform 0.18s ease;
+    }
+
+    .buy-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .status-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 24px;
+      border-radius: 12px;
+      border: 1px dashed rgba(212, 162, 89, 0.3);
+      background: rgba(25, 19, 15, 0.55);
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .site-footer {
+      margin-top: auto;
+      border-top: 1px solid rgba(212, 162, 89, 0.18);
+      padding: 28px 0;
+      background: #0c0907;
+      font-size: 12.5px;
+      color: var(--muted-soft);
+    }
+
+    @media (max-width: 820px) {
+      .tracks-grid { grid-template-columns: 1fr; }
+      .cat-header-card { grid-template-columns: 1fr; }
+      .cat-header-card img { width: 100%; height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="back-link mono">← Song Cinema Records</a>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <a href="https://record-portfolio.web.app/love_by_proxy.html" target="_blank" rel="noopener noreferrer" class="mono" style="font-size:12px; color:var(--muted);">Love by Proxy ↗</a>
+        <a href="mailto:record.ryan@gmail.com" class="back-link mono" style="color:var(--cream);">Commission / Sync</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="room-hero">
+      <div class="studio-pill mono">
+        <span class="tube-dot"></span>
+        SONG CINEMA RECORDS • LISTENING ROOM
+      </div>
+      <h1 class="serif" style="font-size:clamp(32px, 4.4vw, 48px); line-height:1.1; margin-bottom:10px;">
+        Compositions &amp; Works by <span class="gold-gradient-text">Ryan Record</span>
+      </h1>
+      <p style="color:var(--muted); max-width:680px; font-size:15.5px;">
+        Select any catalog below to stream original recordings directly from the archive, preview sheet music, or audition cues for film and video licensing.
+      </p>
+
+      <div id="categoryTabs" class="cat-bar" role="tablist" aria-label="Music portfolio categories"></div>
+
+      <div id="categoryHeader" class="cat-header-card">
+        <img id="catCover" src="/assets/portfolio/my_own.jpg" alt="" />
+        <div>
+          <div id="catEyebrow" class="mono" style="font-size:11px; color:var(--brass); letter-spacing:0.16em; text-transform:uppercase; margin-bottom:6px;">CATALOG</div>
+          <h2 id="catTitle" class="serif" style="font-size:28px; margin-bottom:6px;">My Own Little World</h2>
+          <p id="catSubtitle" style="color:var(--muted); font-size:14.5px;">Original songs for orchestra and voice. Click any track to listen.</p>
+        </div>
+      </div>
+
+      <div id="musicListContainer" class="tracks-grid">
+        <div class="status-box mono">Connecting to Song Cinema Records archive...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container" style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;">
+      <span>&copy; 2026 Song Cinema Records • Ryan Record</span>
+      <a href="mailto:record.ryan@gmail.com" class="mono" style="color:var(--gold);">record.ryan@gmail.com</a>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = [
+      {
+        id: 'my-own',
+        label: 'My Own Little World',
+        eyebrow: 'Orchestra & Voice',
+        subtitle: 'Original songs for orchestra and voice. Press play on any track below.',
+        cover: '/assets/portfolio/my_own.jpg'
+      },
+      {
+        id: 'sync-music',
+        label: 'Sync Music',
+        eyebrow: 'Music for Video & Film',
+        subtitle: 'Cover songs and custom library music crafted to fit your video project.',
+        cover: '/assets/portfolio/sync.jpg'
+      },
+      {
+        id: 'piano-works',
+        label: 'Piano Works',
+        eyebrow: 'Solo Piano',
+        subtitle: 'Original concert pieces and expressive works written for solo piano.',
+        cover: '/assets/portfolio/piano_works.jpg'
+      },
+      {
+        id: 'chamber-works',
+        label: 'Chamber Music',
+        eyebrow: 'String Quartets & Ensembles',
+        subtitle: 'Chamber works written for string quartets and acoustic ensembles.',
+        cover: '/assets/portfolio/chamber.jpg'
+      },
+      {
+        id: 'holiday-music',
+        label: 'Holiday Music',
+        eyebrow: 'Seasonal Compositions',
+        subtitle: 'Original Christmas compositions and festive arrangements.',
+        cover: '/assets/portfolio/holiday.jpg'
+      },
+      {
+        id: 'sacred-works',
+        label: 'Sacred Works',
+        eyebrow: 'Hymns & Worship',
+        subtitle: 'Sacred hymn arrangements and original worship music.',
+        cover: '/assets/portfolio/sacred.jpg'
+      }
+    ];
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBXrG8TkiaWLIdOHfO2bI-vQTGkowEFBhc",
+      authDomain: "record-portfolio.firebaseapp.com",
+      projectId: "record-portfolio",
+      storageBucket: "record-portfolio.firebasestorage.app",
+      messagingSenderId: "565070670295",
+      appId: "1:565070670295:web:d179c7d1d1a659a6490392",
+      measurementId: "G-LS6P35SCJF"
+    };
+
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(app);
+    const db = firebase.firestore(app);
+
+    const tabsEl = document.getElementById('categoryTabs');
+    const containerEl = document.getElementById('musicListContainer');
+    const catCover = document.getElementById('catCover');
+    const catEyebrow = document.getElementById('catEyebrow');
+    const catTitle = document.getElementById('catTitle');
+    const catSubtitle = document.getElementById('catSubtitle');
+
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('category');
+    let activeCategory = CATEGORIES.some((c) => c.id === requested) ? requested : CATEGORIES[0].id;
+    let isAuthed = false;
+    const cache = new Map();
+
+    function renderTabs() {
+      tabsEl.innerHTML = '';
+      CATEGORIES.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-tab ${cat.id === activeCategory ? 'active' : ''}`;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(cat.id === activeCategory));
+        btn.textContent = cat.label;
+        btn.addEventListener('click', () => selectCategory(cat.id));
+        tabsEl.appendChild(btn);
+      });
+
+      const proxyLink = document.createElement('a');
+      proxyLink.href = 'https://record-portfolio.web.app/love_by_proxy.html';
+      proxyLink.target = '_blank';
+      proxyLink.rel = 'noopener noreferrer';
+      proxyLink.className = 'cat-tab';
+      proxyLink.textContent = 'Love by Proxy ↗';
+      tabsEl.appendChild(proxyLink);
+    }
+
+    function updateHeader(cat) {
+      catCover.src = cat.cover;
+      catCover.alt = cat.label;
+      catEyebrow.textContent = cat.eyebrow;
+      catTitle.textContent = cat.label;
+      catSubtitle.textContent = cat.subtitle;
+    }
+
+    function pauseOtherAudios(currentAudio) {
+      containerEl.querySelectorAll('audio').forEach((audio) => {
+        if (audio !== currentAudio && !audio.paused) {
+          audio.pause();
+        }
+      });
+    }
+
+    function buildTrackCard(data) {
+      const card = document.createElement('article');
+      card.className = 'track-card';
+
+      if (data.thumbnailUrl) {
+        const img = document.createElement('img');
+        img.src = data.thumbnailUrl;
+        img.alt = data.title ? `${data.title} cover art` : 'Composition cover art';
+        img.className = 'track-thumb';
+        img.loading = 'lazy';
+        card.appendChild(img);
+      } else {
+        const ph = document.createElement('div');
+        ph.className = 'track-placeholder';
+        ph.innerHTML = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+        card.appendChild(ph);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'track-body';
+
+      const h3 = document.createElement('h3');
+      h3.className = 'track-title serif';
+      h3.textContent = data.title || 'Untitled Composition';
+      body.appendChild(h3);
+
+      if (data.description) {
+        const p = document.createElement('p');
+        p.className = 'track-desc';
+        p.textContent = data.description;
+        body.appendChild(p);
+      }
+
+      if (data.audioUrl) {
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.setAttribute('controlsList', 'nodownload');
+        audio.preload = 'none';
+        audio.src = data.audioUrl;
+        audio.addEventListener('play', () => pauseOtherAudios(audio));
+        body.appendChild(audio);
+      } else {
+        const note = document.createElement('p');
+        note.className = 'mono';
+        note.style.cssText = 'font-size:12px; color:var(--muted-soft);';
+        note.textContent = 'Audio preview unavailable.';
+        body.appendChild(note);
+      }
+
+      if (data.buyUrl) {
+        const buy = document.createElement('a');
+        buy.href = data.buyUrl;
+        buy.target = '_blank';
+        buy.rel = 'noopener noreferrer';
+        buy.className = 'buy-btn';
+        buy.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span>Buy Sheet Music</span>';
+        body.appendChild(buy);
+      }
+
+      card.appendChild(body);
+      return card;
+    }
+
+    async function loadCategory(categoryId) {
+      const cat = CATEGORIES.find((c) => c.id === categoryId) || CATEGORIES[0];
+      updateHeader(cat);
+
+      if (!isAuthed) {
+        containerEl.innerHTML = '<div class="status-box mono">Authenticating with archive...</div>';
+        return;
+      }
+
+      if (cache.has(categoryId)) {
+        renderTracks(cache.get(categoryId));
+        return;
+      }
+
+      containerEl.innerHTML = `<div class="status-box mono">Loading ${cat.label}...</div>`;
+
+      try {
+        const snapshot = await db.collection(categoryId).get();
+        const docs = snapshot.docs.map((doc) => doc.data());
+        cache.set(categoryId, docs);
+        if (activeCategory === categoryId) {
+          renderTracks(docs);
+        }
+      } catch (err) {
+        console.error('Firestore fetch error:', err);
+        containerEl.innerHTML = '<div class="status-box mono">Unable to load this catalog right now. Please refresh or try again shortly.</div>';
+      }
+    }
+
+    function renderTracks(docs) {
+      containerEl.innerHTML = '';
+      if (!docs || docs.length === 0) {
+        containerEl.innerHTML = '<div class="status-box mono">No tracks published in this catalog yet.</div>';
+        return;
+      }
+      docs.forEach((data) => containerEl.appendChild(buildTrackCard(data)));
+    }
+
+    function selectCategory(categoryId) {
+      activeCategory = categoryId;
+      const nextUrl = `${window.location.pathname}?category=${encodeURIComponent(categoryId)}`;
+      window.history.replaceState({}, '', nextUrl);
+      renderTabs();
+      loadCategory(categoryId);
+    }
+
+    renderTabs();
+    updateHeader(CATEGORIES.find((c) => c.id === activeCategory) || CATEGORIES[0]);
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        isAuthed = true;
+        await loadCategory(activeCategory);
+      } else {
+        try {
+          await auth.signInAnonymously();
+        } catch (err) {
+          console.error('Anonymous sign-in error:', err);
+          containerEl.innerHTML = '<div class="status-box mono">Archive authentication failed. Please ensure Anonymous Sign-in is enabled in Firebase.</div>';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
