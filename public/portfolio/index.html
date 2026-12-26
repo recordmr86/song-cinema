@@ -307,7 +307,7 @@
     <div class="container nav-inner">
       <a href="/" class="back-link mono">← Song Cinema Records</a>
       <div style="display:flex; align-items:center; gap:14px;">
-        <a href="https://record-portfolio.web.app/love_by_proxy.html" target="_blank" rel="noopener noreferrer" class="mono" style="font-size:12px; color:var(--muted);">Love by Proxy ↗</a>
+        <a href="/love-by-proxy/" class="mono" style="font-size:12px; color:var(--muted);">Love by Proxy →</a>
         <a href="mailto:record.ryan@gmail.com" class="back-link mono" style="color:var(--cream);">Commission / Sync</a>
       </div>
     </div>
@@ -437,11 +437,9 @@
       });
 
       const proxyLink = document.createElement('a');
-      proxyLink.href = 'https://record-portfolio.web.app/love_by_proxy.html';
-      proxyLink.target = '_blank';
-      proxyLink.rel = 'noopener noreferrer';
+      proxyLink.href = '/love-by-proxy/';
       proxyLink.className = 'cat-tab';
-      proxyLink.textContent = 'Love by Proxy ↗';
+      proxyLink.textContent = 'Love by Proxy →';
       tabsEl.appendChild(proxyLink);
     }
 

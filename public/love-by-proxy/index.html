@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love by Proxy</title>
+
+    <!-- Google Analytics (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-LS6P35SCJF"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-LS6P35SCJF', {
+        'send_page_view': true,
+        'cookie_flags': 'SameSite=None;Secure'
+      });
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat&family=Montserrat:wght@300;500&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: white;
+            color: black;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 0.05em;
+            touch-action: manipulation;
+        }
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+        #ui-layer {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            height: 100svh; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .title-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+        .handwritten {
+            font-family: 'Caveat', cursive;
+            font-size: 1.5rem;
+            line-height: 1.4;
+        }
+        @media (min-width: 768px) {
+            .handwritten { font-size: 1.7rem; }
+        }
+        .letter-container {
+            max-width: 650px;
+            width: 95%;
+            background: rgba(255, 255, 255, 0.94);
+            padding: 2rem;
+            border-radius: 2px;
+            max-height: 70vh;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            transition: opacity 1.5s ease, transform 1.5s ease;
+            scroll-behavior: smooth;
+            padding-bottom: 4rem; 
+        }
+        @media (min-width: 768px) {
+            .letter-container {
+                padding: 3rem;
+                max-height: 75vh;
+                width: 90%;
+            }
+        }
+        .btn-proxy {
+            background: transparent;
+            color: black;
+            padding: 0.8rem 2.5rem;
+            border: 1px solid rgba(0, 0, 0, 0.4);
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        .btn-proxy:hover {
+            border-color: black;
+            background: black;
+            color: white;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        .btn-proxy-solid {
+            background: black;
+            color: white;
+            border-color: black;
+        }
+        .btn-proxy-solid:hover {
+            background: white;
+            color: black;
+            border-color: black;
+        }
+        #monologue-container {
+            position: absolute;
+            left: 5%;
+            top: 15%;
+            width: 90%;
+            max-width: 400px;
+            color: rgba(0, 0, 0, 0.85);
+            pointer-events: auto;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 1.5rem;
+            background: linear-gradient(to right, rgba(255,255,255,0.5), transparent);
+            scroll-behavior: smooth;
+            padding-bottom: 5rem;
+        }
+        #skip-btn {
+            position: fixed;
+            bottom: 6rem;
+            right: 2rem;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            display: none;
+            z-index: 100;
+            padding: 12px;
+            background: rgba(255,255,255,0.8);
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        .letter-container::-webkit-scrollbar, #monologue-container::-webkit-scrollbar {
+            width: 2px;
+        }
+        .letter-container::-webkit-scrollbar-thumb, #monologue-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        /* Full-Screen Horizontal HD Video Stage */
+        #video-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.9s ease;
+        }
+        #video-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #video-frame-wrap {
+            width: min(94vw, 1280px);
+            max-height: 82vh;
+            aspect-ratio: 16 / 9;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            box-shadow: 0 18px 54px rgba(0, 0, 0, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        #empty-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #ffffff;
+            display: block;
+        }
+        #video-close-btn {
+            position: fixed;
+            top: 1.25rem;
+            right: 1.5rem;
+            background: rgba(255, 255, 255, 0.9);
+            color: rgba(0, 0, 0, 0.65);
+            border: 1px solid rgba(0, 0, 0, 0.22);
+            padding: 0.45rem 1.1rem;
+            font-size: 0.65rem;
+            font-weight: 500;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            z-index: 210;
+        }
+        #video-close-btn:hover {
+            background: #000000;
+            color: #ffffff;
+            border-color: #000000;
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="mainCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div id="start-screen" class="text-center px-6">
+            <h1 class="title-text text-4xl md:text-7xl mb-2 font-light tracking-tight">Love by Proxy</h1>
+            <p class="text-[10px] md:text-xs tracking-[0.3em] text-black/50 mb-10 uppercase">
+                Featuring &ldquo;Empty&rdquo; &mdash; An Interactive Story &amp; Film
+            </p>
+            <button onclick="startExperience()" class="btn-proxy">Start</button>
+        </div>
+
+        <div id="letter-screen" class="hidden flex flex-col items-center w-full">
+            <div id="letter-box" class="letter-container handwritten">
+                <div id="typewriter-text"></div>
+                <div id="explore-container" class="mt-8 hidden flex flex-col items-center pb-4">
+                    <p class="text-[9px] font-sans text-black/40 mb-4 tracking-[0.4em] uppercase italic">Equation: Power of 29</p>
+                    <button onclick="goToWorkspace()" class="btn-proxy">Explore the Work</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="workspace-ui" class="hidden absolute inset-0 pointer-events-none p-6 md:p-12 flex flex-col justify-between">
+            <div class="flex justify-between items-start">
+                <div class="text-[8px] md:text-[9px] uppercase tracking-[0.3em] text-black/40">
+                    System: Analysis Mode<br>
+                    Focus: Proximity Theory
+                </div>
+                <div class="text-[8px] md:text-[9px] uppercase tracking-[0.3em] text-black/40 text-right">
+                    Seed: 0.292929<br>
+                    State: Logic Trace
+                </div>
+            </div>
+            
+            <div id="monologue-container" class="pointer-events-auto">
+                <div id="monologue-text" class="handwritten"></div>
+                <div id="next-action-container" class="mt-6 hidden pb-8">
+                    <button id="next-btn" onclick="advanceMonologue()" class="btn-proxy !text-[9px] !py-2 !px-6">Next</button>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center justify-end pb-4 pointer-events-auto">
+                <div id="bottom-status" class="text-[9px] md:text-[10px] text-black/30 uppercase tracking-[0.3em] text-center w-full">
+                    The answer lies in the power of 29
+                </div>
+                <div id="final-actions" class="hidden flex flex-wrap items-center justify-center gap-3 mt-1">
+                    <button id="play-empty-btn" onclick="playEmptyVideo()" class="btn-proxy btn-proxy-solid !mt-2">
+                        Play &ldquo;Empty&rdquo;
+                    </button>
+                    <button id="restart-experience-btn" onclick="resetToBeginning()" class="btn-proxy hidden !mt-2">
+                        Back to Beginning
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="skip-btn" onclick="handleGlobalSkip()">Skip Narrative</div>
+
+    <!-- Horizontal 1080p HD Video Player Overlay -->
+    <div id="video-overlay" aria-hidden="true">
+        <button id="video-close-btn" onclick="exitVideoEarly()">Return</button>
+        <div id="video-frame-wrap">
+            <video id="empty-video" src="empty_video.mp4" playsinline controls preload="metadata"></video>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('start-screen');
+        const letterScreen = document.getElementById('letter-screen');
+        const letterBox = document.getElementById('letter-box');
+        const typewriterDiv = document.getElementById('typewriter-text');
+        const exploreContainer = document.getElementById('explore-container');
+        const skipBtn = document.getElementById('skip-btn');
+        const workspaceUI = document.getElementById('workspace-ui');
+        const monologueContainer = document.getElementById('monologue-container');
+        const monologueTextDiv = document.getElementById('monologue-text');
+        const nextActionContainer = document.getElementById('next-action-container');
+        const bottomStatus = document.getElementById('bottom-status');
+        const finalActions = document.getElementById('final-actions');
+        const playEmptyBtn = document.getElementById('play-empty-btn');
+        const restartExperienceBtn = document.getElementById('restart-experience-btn');
+        const videoOverlay = document.getElementById('video-overlay');
+        const emptyVideo = document.getElementById('empty-video');
+
+        let bgMusic = null;
+        let fadeInterval = null;
+        let isExploring = false;
+        let isTyping = false;
+        let typingTimer = null;
+        let pointsTimer = null;
+        let graphProgress = 0;
+        let particles = [];
+        let currentStage = 'letter'; 
+        let showPoints = false;
+        let pointsOpacity = 0;
+        let hasWatchedVideo = false;
+
+        const letterText = `My Darling,
+
+The moment you left, I made a vow I would not sleep until I could find a way for us to be together. I went here and there: all the places I thought you would be. You left so abruptly and without warning. I thought at first that you had willed to leave but after talking with someone very close to you, I found out that you had been taken. You are safe, I was assured but you did not want to go. For reasons I do not understand, I am not able to have your whereabouts, but I am able to communicate with you in this way. 
+
+I could not keep my vow, by the way. Sleep came whether I wanted it to or not, but it was in sleep that I found the answer. I found the way that we could be together. Do you want to know what that way is? I’m going to tell you little by little.`;
+
+        const mono1Text = `What is closeness? Is it the same as proximity? I don't think so. For, how many times have we heard: 'Absence makes the heart grow fonder!' It is in your absence, my dear one, that I find that my mind never stops thinking about you; about the moments that we shared together.`;
+
+        const mono2Text = `I am talking about relational closeness. Imagine that we are two points on the graph at the same time. How do we get closer without physically being together. I worked on this question as much as Einstein worked on his theory of relativity.`;
+
+        const mono3Text = `For now I will just say that it all comes down to music. I promise I will explain how we can use it to continue our affection but for now, I wrote this song for you. Until next time.
+
+Sincerely,
+Me`;
+
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < 60; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 1.2,
+                    speed: 0.1 + Math.random() * 0.3,
+                    isSpecial: Math.random() > 0.94
+                });
+            }
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+
+        function ensureBgMusic() {
+            if (!bgMusic) {
+                bgMusic = new Audio(encodeURI('Empty Master Beginning Clip.mp3'));
+                bgMusic.loop = true;
+            }
+            return bgMusic;
+        }
+
+        function fadeAudioTo(audioObj, targetVol, durationMs, onDone) {
+            if (!audioObj) {
+                if (onDone) onDone();
+                return;
+            }
+            if (fadeInterval) clearInterval(fadeInterval);
+            const startVol = audioObj.volume;
+            const steps = 20;
+            const stepMs = Math.max(15, Math.round(durationMs / steps));
+            let step = 0;
+            fadeInterval = setInterval(() => {
+                step++;
+                const frac = Math.min(1, step / steps);
+                audioObj.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * frac));
+                if (frac >= 1) {
+                    clearInterval(fadeInterval);
+                    fadeInterval = null;
+                    if (onDone) onDone();
+                }
+            }, stepMs);
+        }
+
+        function startBgLoop(resetTime = false) {
+            const music = ensureBgMusic();
+            music.loop = true;
+            if (resetTime) {
+                try { music.currentTime = 0; } catch (_) {}
+            }
+            music.volume = 0.02;
+            music.play()
+                .then(() => fadeAudioTo(music, 0.4, 900))
+                .catch(() => console.log("Audio play blocked"));
+        }
+
+        function startExperience() {
+            gtag('event', 'experience_start', {
+              'event_category': 'engagement',
+              'event_label': 'Start Button Clicked'
+            });
+
+            startBgLoop(true);
+
+            startScreen.classList.add('hidden');
+            letterScreen.classList.remove('hidden');
+            letterBox.style.opacity = '1';
+            letterBox.style.transform = 'translateY(0)';
+            exploreContainer.classList.add('hidden');
+            skipBtn.style.display = 'block';
+            currentStage = 'letter';
+            typeOut(letterText, typewriterDiv, 35 / 1.25, showExplore);
+        }
+
+        function forceScrollToBottom() {
+            if (currentStage === 'letter') {
+                letterBox.scrollTo({ top: letterBox.scrollHeight, behavior: 'smooth' });
+            } else {
+                monologueContainer.scrollTo({ top: monologueContainer.scrollHeight, behavior: 'smooth' });
+            }
+        }
+
+        function typeOut(text, element, speed, callback) {
+            let i = 0;
+            isTyping = true;
+            element.innerHTML = "";
+            
+            function type() {
+                if (i < text.length) {
+                    const char = text.charAt(i);
+                    element.innerHTML += char === '\n' ? '<br>' : char;
+                    i++;
+                    
+                    if (i % 5 === 0) forceScrollToBottom();
+
+                    let delay = speed;
+                    if (char === '.' || char === '?' || char === '!') delay = speed * 12;
+                    else if (char === ',') delay = speed * 5;
+
+                    typingTimer = setTimeout(type, delay);
+                } else {
+                    isTyping = false;
+                    if (callback) callback();
+                    setTimeout(forceScrollToBottom, 100);
+                }
+            }
+            type();
+        }
+
+        function handleGlobalSkip() {
+            if (!isTyping) return;
+            clearTimeout(typingTimer);
+            if (pointsTimer) clearTimeout(pointsTimer);
+            isTyping = false;
+            
+            if (currentStage === 'letter') {
+                typewriterDiv.innerHTML = letterText.replace(/\n/g, '<br>');
+                showExplore();
+            } else if (currentStage === 'mono1') {
+                monologueTextDiv.innerHTML = mono1Text.replace(/\n/g, '<br>');
+                showNextBtn();
+            } else if (currentStage === 'mono2') {
+                monologueTextDiv.innerHTML = mono2Text.replace(/\n/g, '<br>');
+                showPoints = true; 
+                showNextBtn();
+            } else if (currentStage === 'mono3') {
+                monologueTextDiv.innerHTML = mono3Text.replace(/\n/g, '<br>');
+                showFinalStatus();
+            }
+            setTimeout(forceScrollToBottom, 50);
+        }
+
+        function showExplore() {
+            skipBtn.style.display = 'none';
+            exploreContainer.classList.remove('hidden');
+            setTimeout(forceScrollToBottom, 100);
+        }
+
+        function goToWorkspace() {
+            gtag('event', 'view_workspace', { 'event_category': 'engagement' });
+
+            letterBox.style.opacity = '0';
+            letterBox.style.transform = 'translateY(-20px)';
+            setTimeout(() => {
+                letterScreen.classList.add('hidden');
+                workspaceUI.classList.remove('hidden');
+                isExploring = true;
+                currentStage = 'mono1';
+                
+                setTimeout(() => {
+                    monologueContainer.style.opacity = '1';
+                    skipBtn.style.display = 'block';
+                    typeOut(mono1Text, monologueTextDiv, 45 / 1.25, showNextBtn);
+                }, 800);
+            }, 1600);
+        }
+
+        function showNextBtn() {
+            skipBtn.style.display = 'none';
+            nextActionContainer.classList.remove('hidden');
+            setTimeout(forceScrollToBottom, 100);
+        }
+
+        function advanceMonologue() {
+            nextActionContainer.classList.add('hidden');
+            
+            if (currentStage === 'mono1') {
+                monologueTextDiv.style.opacity = '0';
+                setTimeout(() => {
+                    currentStage = 'mono2';
+                    monologueTextDiv.style.opacity = '1';
+                    skipBtn.style.display = 'block';
+                    
+                    typeOut(mono2Text, monologueTextDiv, 45 / 1.25, showNextBtn);
+                    
+                    pointsTimer = setTimeout(() => {
+                        showPoints = true;
+                    }, 2000);
+
+                }, 800);
+            } else if (currentStage === 'mono2') {
+                monologueTextDiv.style.opacity = '0';
+                setTimeout(() => {
+                    currentStage = 'mono3';
+                    monologueTextDiv.style.opacity = '1';
+                    skipBtn.style.display = 'block';
+                    typeOut(mono3Text, monologueTextDiv, 45 / 1.25, showFinalStatus);
+                }, 800);
+            }
+        }
+
+        function showFinalStatus() {
+            gtag('event', 'narrative_complete', { 'event_category': 'engagement' });
+
+            skipBtn.style.display = 'none';
+            bottomStatus.classList.add('hidden');
+            finalActions.classList.remove('hidden');
+            finalActions.classList.add('fade-in-up');
+            playEmptyBtn.innerHTML = 'Play &ldquo;Empty&rdquo;';
+            restartExperienceBtn.classList.add('hidden');
+            setTimeout(forceScrollToBottom, 100);
+        }
+
+        function playEmptyVideo() {
+            gtag('event', 'play_empty_video', { 'event_category': 'engagement' });
+
+            // Gently fade out and pause the looping intro guitar clip
+            if (bgMusic && !bgMusic.paused) {
+                fadeAudioTo(bgMusic, 0, 500, () => {
+                    bgMusic.pause();
+                });
+            }
+
+            videoOverlay.classList.add('active');
+            videoOverlay.setAttribute('aria-hidden', 'false');
+
+            try { emptyVideo.currentTime = 0; } catch (_) {}
+            emptyVideo.play().catch(err => console.log("Video playback note:", err));
+        }
+
+        function returnToPostVideoLoop() {
+            hasWatchedVideo = true;
+            emptyVideo.pause();
+            videoOverlay.classList.remove('active');
+            videoOverlay.setAttribute('aria-hidden', 'true');
+
+            // Resume looping the "Empty" intro segment softly
+            startBgLoop(true);
+
+            // Show clear controls to watch the video again or return to the beginning
+            bottomStatus.classList.remove('hidden');
+            bottomStatus.textContent = 'Empty — by Ryan Record';
+            bottomStatus.style.color = 'rgba(0, 0, 0, 0.5)';
+            bottomStatus.style.fontSize = '10px';
+            bottomStatus.classList.remove('animate-pulse');
+
+            finalActions.classList.remove('hidden');
+            playEmptyBtn.innerHTML = 'Watch &ldquo;Empty&rdquo; Again';
+            restartExperienceBtn.classList.remove('hidden');
+        }
+
+        function exitVideoEarly() {
+            returnToPostVideoLoop();
+        }
+
+        emptyVideo.addEventListener('ended', () => {
+            gtag('event', 'empty_video_complete', { 'event_category': 'engagement' });
+            returnToPostVideoLoop();
+        });
+
+        function resetToBeginning() {
+            gtag('event', 'restart_experience', { 'event_category': 'engagement' });
+
+            if (typingTimer) clearTimeout(typingTimer);
+            if (pointsTimer) clearTimeout(pointsTimer);
+            if (fadeInterval) clearInterval(fadeInterval);
+            isTyping = false;
+
+            // Pause audio cleanly until Start is clicked again
+            if (bgMusic) {
+                bgMusic.pause();
+                try { bgMusic.currentTime = 0; } catch (_) {}
+            }
+            emptyVideo.pause();
+            videoOverlay.classList.remove('active');
+            videoOverlay.setAttribute('aria-hidden', 'true');
+
+            // Reset workspace & narrative state back to the very beginning
+            workspaceUI.classList.add('hidden');
+            letterScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            skipBtn.style.display = 'none';
+
+            monologueContainer.style.opacity = '0';
+            monologueTextDiv.innerHTML = '';
+            monologueTextDiv.style.opacity = '1';
+            typewriterDiv.innerHTML = '';
+            nextActionContainer.classList.add('hidden');
+            exploreContainer.classList.add('hidden');
+
+            bottomStatus.classList.remove('hidden');
+            bottomStatus.textContent = 'The answer lies in the power of 29';
+            bottomStatus.style.color = '';
+            bottomStatus.style.fontSize = '';
+            bottomStatus.classList.remove('animate-pulse');
+
+            finalActions.classList.add('hidden');
+            finalActions.classList.remove('fade-in-up');
+            playEmptyBtn.innerHTML = 'Play &ldquo;Empty&rdquo;';
+            restartExperienceBtn.classList.add('hidden');
+
+            isExploring = false;
+            showPoints = false;
+            pointsOpacity = 0;
+            graphProgress = 0;
+            currentStage = 'letter';
+            hasWatchedVideo = false;
+        }
+
+        function drawGraph() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            const axisOpacity = isExploring ? 0.45 : 0.22;
+            const gridOpacity = isExploring ? 0.15 : 0.08;
+            
+            particles.forEach(p => {
+                ctx.fillStyle = `rgba(0, 0, 0, ${p.isSpecial ? 0.35 : 0.08})`;
+                if (p.isSpecial) {
+                    ctx.font = '9px Montserrat';
+                    ctx.fillText('29', p.x, p.y);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                p.y -= p.speed;
+                if (p.y < 0) p.y = canvas.height;
+            });
+
+            if (graphProgress < 1) graphProgress += 0.003;
+
+            ctx.strokeStyle = `rgba(0, 0, 0, ${axisOpacity})`;
+            ctx.lineWidth = 0.6;
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX - (canvas.width * graphProgress) / 2, centerY);
+            ctx.lineTo(centerX + (canvas.width * graphProgress) / 2, centerY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - (canvas.height * graphProgress) / 2);
+            ctx.lineTo(centerX, centerY + (canvas.height * graphProgress) / 2);
+            ctx.stroke();
+
+            if (graphProgress >= 1) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${axisOpacity * 1.5})`;
+                ctx.font = '10px Montserrat';
+                ctx.fillText('x', canvas.width - 15, centerY - 10);
+                ctx.fillText('t', centerX + 10, 20);
+            }
+
+            if (isExploring) {
+                ctx.strokeStyle = `rgba(0, 0, 0, ${gridOpacity})`;
+                const step = 80;
+                for (let x = centerX + step; x < canvas.width; x += step) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for (let x = centerX - step; x > 0; x -= step) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for (let y = centerY + step; y < canvas.height; y += step) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+                for (let y = centerY - step; y > 0; y -= step) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+
+                if (showPoints) {
+                    if (pointsOpacity < 1) pointsOpacity += 0.005; 
+                    
+                    const pA_x = centerX + 80;
+                    const pB_x = pA_x + 30; 
+                    
+                    ctx.fillStyle = `rgba(0, 0, 0, ${pointsOpacity})`;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = "black";
+
+                    ctx.beginPath();
+                    ctx.arc(pA_x, centerY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.font = '9px Montserrat';
+                    ctx.fillText('Me', pA_x - 5, centerY + 18);
+
+                    ctx.beginPath();
+                    ctx.arc(pB_x, centerY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillText('You', pB_x - 5, centerY + 30);
+                    
+                    ctx.shadowBlur = 0; 
+                }
+            }
+        }
+
+        function animate() {
+            drawGraph();
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function() {
+            animate();
+        };
+    </script>
+</body>
+</html>
